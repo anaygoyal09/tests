@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unit Circle Speed Test</title>
+    <style>
+        body {
+            font-family: 'Times New Roman', Times, serif; /* Match PDF vibe */
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #fff;
+            color: #000;
+        }
+
+        .header-content {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .controls {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', sans-serif; /* Keep UI controls modern */
+        }
+
+        .timer {
+            font-size: 2em;
+            font-weight: bold;
+            color: #333;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .timer.urgent {
+            color: #d32f2f;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #1976D2;
+        }
+
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        #submit-btn {
+            background-color: #4CAF50;
+            display: none;
+            margin-top: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+
+        th, td {
+            border: 2px solid #000;
+            padding: 8px;
+            text-align: center;
+            height: 35px;
+        }
+        
+        th {
+            font-weight: bold;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            height: 100%;
+            border: none;
+            text-align: center;
+            font-size: 18px;
+            font-family: inherit;
+            background: transparent;
+            outline: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        input[type="text"]:focus {
+            background-color: #e3f2fd;
+        }
+        
+        input[type="text"].correct {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+            font-weight: bold;
+        }
+
+        input[type="text"].incorrect {
+            background-color: #ffebee;
+            color: #c62828;
+            text-decoration: line-through;
+        }
+        
+        .correction {
+            display: block;
+            font-size: 0.8em;
+            color: #c62828;
+            font-weight: bold;
+        }
+
+        .svg-container {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto 20px auto;
+        }
+
+        .score-display {
+            font-size: 1.5em;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+            color: #2196F3;
+            display: none;
+            font-family: 'Segoe UI', sans-serif;
+        }
+    </style>
+</head>
+<body>
+    <div class="header-content">
+        <h1>The Chart</h1>
+        <div class="svg-container">
+            <!-- Simple Unit Circle SVG -->
+            <svg viewBox="-110 -110 220 220" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="0" cy="0" r="100" fill="none" stroke="black" stroke-width="2"/>
+                <!-- Axes -->
+                <line x1="-110" y1="0" x2="110" y2="0" stroke="black" stroke-width="1"/>
+                <line x1="0" y1="-110" x2="0" y2="110" stroke="black" stroke-width="1"/>
+                <!-- Spokes (every 30 and 45 deg) -->
+                <!-- 30 deg -->
+                <line x1="-86.6" y1="-50" x2="86.6" y2="50" stroke="black" stroke-width="1"/>
+                <line x1="-86.6" y1="50" x2="86.6" y2="-50" stroke="black" stroke-width="1"/>
+                <!-- 60 deg -->
+                <line x1="-50" y1="-86.6" x2="50" y2="86.6" stroke="black" stroke-width="1"/>
+                <line x1="-50" y1="86.6" x2="50" y2="-86.6" stroke="black" stroke-width="1"/>
+                <!-- 45 deg -->
+                <line x1="-70.7" y1="-70.7" x2="70.7" y2="70.7" stroke="black" stroke-width="1"/>
+                <line x1="-70.7" y1="70.7" x2="70.7" y2="-70.7" stroke="black" stroke-width="1"/>
+            </svg>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="start-btn" onclick="startTest()">Start Test (3:00)</button>
+        <div class="timer" id="timer">03:00</div>
+    </div>
+    
+    <div id="score-area" class="score-display"></div>
+
+    <table id="test-table">
+        <thead>
+            <tr>
+                <th style="width: 20%">radian measure</th>
+                <th style="width: 20%">m&deg;</th>
+                <th style="width: 20%">sin &theta;</th>
+                <th style="width: 20%">cos &theta;</th>
+                <th style="width: 20%">tan &theta;</th>
+            </tr>
+        </thead>
+        <tbody id="table-body">
+            <!-- Rows generated here -->
+        </tbody>
+    </table>
+
+    <div style="text-align: center; margin-bottom: 40px;">
+        <button id="submit-btn" onclick="finishTest()">Submit Answers</button>
+        <div style="margin-top: 10px; color: #666; font-family: 'Segoe UI', sans-serif; font-size: 0.9em;">
+            Type 's' to insert &radic;. Example: s3/2 becomes &radic;3/2. Type 'pi' or 'p' for &pi;. Type undefined for DNE.
+        </div>
+    </div>
+
+    <script>
+        const angles = [
+            { deg: 0,   rad: "0" },
+            { deg: 30,  rad: "π/6" },
+            { deg: 45,  rad: "π/4" },
+            { deg: 60,  rad: "π/3" },
+            { deg: 90,  rad: "π/2" },
+            { deg: 120, rad: "2π/3" },
+            { deg: 135, rad: "3π/4" },
+            { deg: 150, rad: "5π/6" },
+            { deg: 180, rad: "π" },
+            { deg: 210, rad: "7π/6" },
+            { deg: 225, rad: "5π/4" },
+            { deg: 240, rad: "4π/3" },
+            { deg: 270, rad: "3π/2" },
+            { deg: 300, rad: "5π/3" },
+            { deg: 315, rad: "7π/4" },
+            { deg: 330, rad: "11π/6" }
+        ];
+
+        let timerInterval;
+        let timeLeft;
+        let activeRows = []; // Stores correct answers for each row
+
+        function getExactValues(deg) {
+            // Normalize angle
+            deg = deg % 360;
+            if (deg < 0) deg += 360;
+
+            let sinVal, cosVal;
+
+            switch(deg) {
+                case 0:   sinVal = "0"; cosVal = "1"; break;
+                case 30:  sinVal = "1/2"; cosVal = "√3/2"; break;
+                case 45:  sinVal = "√2/2"; cosVal = "√2/2"; break;
+                case 60:  sinVal = "√3/2"; cosVal = "1/2"; break;
+                case 90:  sinVal = "1"; cosVal = "0"; break;
+                case 120: sinVal = "√3/2"; cosVal = "-1/2"; break;
+                case 135: sinVal = "√2/2"; cosVal = "-√2/2"; break;
+                case 150: sinVal = "1/2"; cosVal = "-√3/2"; break;
+                case 180: sinVal = "0"; cosVal = "-1"; break;
+                case 210: sinVal = "-1/2"; cosVal = "-√3/2"; break;
+                case 225: sinVal = "-√2/2"; cosVal = "-√2/2"; break;
+                case 240: sinVal = "-√3/2"; cosVal = "-1/2"; break;
+                case 270: sinVal = "-1"; cosVal = "0"; break;
+                case 300: sinVal = "-√3/2"; cosVal = "1/2"; break;
+                case 315: sinVal = "-√2/2"; cosVal = "√2/2"; break;
+                case 330: sinVal = "-1/2"; cosVal = "√3/2"; break;
+            }
+
+            let tanVal;
+            if (cosVal === '0') tanVal = "undefined";
+            else if (sinVal === '0') tanVal = "0";
+            else if (Math.abs(parseFloat(sinVal) || 0) === Math.abs(parseFloat(cosVal) || 0)) {
+                // 45 deg multiples
+                if ((sinVal.includes('-') && cosVal.includes('-')) || (!sinVal.includes('-') && !cosVal.includes('-'))) tanVal = "1";
+                else tanVal = "-1";
+            } else {
+                 // 30/60 multiples
+                 if (sinVal.includes("1/2")) { 
+                    // sin=1/2, cos=rt3/2 -> tan = 1/rt3 = rt3/3
+                    tanVal = "√3/3";
+                 } else {
+                    // sin=rt3/2, cos=1/2 -> tan = rt3
+                    tanVal = "√3";
+                 }
+                 // sign
+                 if (sinVal.includes('-') !== cosVal.includes('-')) {
+                     tanVal = "-" + tanVal;
+                 }
+            }
+
+            return { sin: sinVal, cos: cosVal, tan: tanVal };
+        }
+
+        function createInput(id, type) {
+            const input = document.createElement('input');
+            input.type = "text";
+            input.id = id;
+            input.autocomplete = "off";
+            input.dataset.type = type;
+            
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 's') {
+                     e.preventDefault();
+                     insertAtCursor(input, "√");
+                }
+                if (e.key === 'p') {
+                     e.preventDefault();
+                     insertAtCursor(input, "π");
+                }
+            });
+            return input;
+        }
+
+        function insertAtCursor(input, text) {
+             const start = input.selectionStart;
+             const end = input.selectionEnd;
+             const val = input.value;
+             input.value = val.substring(0, start) + text + val.substring(end);
+             input.selectionStart = input.selectionEnd = start + text.length;
+        }
+
+        function generateTable() {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+            activeRows = [];
+
+            // Shuffle angles
+            let shuffled = [...angles];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+
+            shuffled.forEach((ang, index) => {
+                const row = document.createElement('tr');
+                const vals = getExactValues(ang.deg);
+                
+                // Randomly decide if we give Radian (0) or Degree (1)
+                // The PDF has mixed rows.
+                const givenType = Math.random() < 0.5 ? 'rad' : 'deg';
+                
+                // Create IDs
+                const ids = {
+                    rad: `r-${index}-rad`,
+                    deg: `r-${index}-deg`,
+                    sin: `r-${index}-sin`,
+                    cos: `r-${index}-cos`,
+                    tan: `r-${index}-tan`
+                };
+
+                activeRows.push({
+                    ids: ids,
+                    correct: {
+                        rad: ang.rad,
+                        deg: ang.deg + "°",
+                        sin: vals.sin,
+                        cos: vals.cos,
+                        tan: vals.tan
+                    },
+                    given: givenType // 'rad' or 'deg'
+                });
+
+                // Radian Cell
+                const radTd = document.createElement('td');
+                if (givenType === 'rad') {
+                    radTd.textContent = ang.rad;
+                } else {
+                    radTd.appendChild(createInput(ids.rad, 'rad'));
+                }
+                row.appendChild(radTd);
+
+                // Degree Cell
+                const degTd = document.createElement('td');
+                if (givenType === 'deg') {
+                    degTd.textContent = ang.deg + "°";
+                } else {
+                    degTd.appendChild(createInput(ids.deg, 'deg'));
+                }
+                row.appendChild(degTd);
+
+                // Sin Cell
+                const sinTd = document.createElement('td');
+                sinTd.appendChild(createInput(ids.sin, 'sin'));
+                row.appendChild(sinTd);
+
+                // Cos Cell
+                const cosTd = document.createElement('td');
+                cosTd.appendChild(createInput(ids.cos, 'cos'));
+                row.appendChild(cosTd);
+
+                // Tan Cell
+                const tanTd = document.createElement('td');
+                tanTd.appendChild(createInput(ids.tan, 'tan'));
+                row.appendChild(tanTd);
+
+                tbody.appendChild(row);
+            });
+        }
+
+        function startTest() {
+            clearInterval(timerInterval);
+            document.getElementById('start-btn').textContent = "Restart";
+            document.getElementById('submit-btn').style.display = 'inline-block';
+            document.getElementById('score-area').style.display = 'none';
+            document.getElementById('start-btn').blur(); // Remove focus
+
+            generateTable();
+
+            timeLeft = 180; // 3 minutes
+            updateTimerDisplay();
+            
+            // Focus first input
+            const firstInput = document.querySelector('input[type="text"]');
+            if (firstInput) firstInput.focus();
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    finishTest();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+            const s = (timeLeft % 60).toString().padStart(2, '0');
+            const timerEl = document.getElementById('timer');
+            timerEl.textContent = `${m}:${s}`;
+            
+            if (timeLeft <= 30) timerEl.classList.add('urgent');
+            else timerEl.classList.remove('urgent');
+        }
+
+        function finishTest() {
+            clearInterval(timerInterval);
+            document.getElementById('submit-btn').style.display = 'none';
+            
+            let correctCount = 0;
+            let totalFields = 0;
+
+            activeRows.forEach(row => {
+                // Check missing angle field
+                const missingType = row.given === 'rad' ? 'deg' : 'rad';
+                checkField(row.ids[missingType], row.correct[missingType]);
+                totalFields++;
+                if (isCorrect(row.ids[missingType], row.correct[missingType])) correctCount++;
+
+                // Check sin, cos, tan
+                ['sin', 'cos', 'tan'].forEach(fn => {
+                    checkField(row.ids[fn], row.correct[fn]);
+                    totalFields++;
+                    if (isCorrect(row.ids[fn], row.correct[fn])) correctCount++;
+                });
+            });
+
+            const scoreArea = document.getElementById('score-area');
+            const pct = Math.round((correctCount / totalFields) * 100);
+            scoreArea.textContent = `Score: ${correctCount} / ${totalFields} (${pct}%)`;
+            scoreArea.style.display = 'block';
+            window.scrollTo(0, 0);
+        }
+
+        function isCorrect(id, correctVal) {
+            const input = document.getElementById(id);
+            if (!input) return false;
+            let val = input.value.trim().replace(/\s/g, '').toLowerCase();
+            // Handle degrees symbol user might type
+            val = val.replace('°', '').replace('deg', ''); 
+            // Handle pi user might type
+            val = val.replace('pi', 'π');
+            
+            let cVal = correctVal.toString().replace(/\s/g, '').toLowerCase().replace('°', '');
+            
+            return val === cVal;
+        }
+
+        function checkField(id, correctVal) {
+            const input = document.getElementById(id);
+            if (!input) return;
+            
+            input.disabled = true;
+            
+            if (isCorrect(id, correctVal)) {
+                input.classList.add('correct');
+            } else {
+                input.classList.add('incorrect');
+                // Show correction
+                const parent = input.parentElement;
+                
+                // If the input was empty, we still want to show the answer
+                // Create a div for correction
+                const corr = document.createElement('span');
+                corr.className = 'correction';
+                corr.textContent = correctVal;
+                parent.appendChild(corr);
+                
+                // Hide user input if it was empty to make it look cleaner? No, strike it through.
+            }
+        }
+    </script>
+</body>
+</html>
